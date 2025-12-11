@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Blood Bank Inventory System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background: #f5f5f5;
+            padding: 20px;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 20px;
+            color: #b30000;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: auto;
+            background: #fff;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 0 10px #ccc;
+        }
+
+        label {
+            font-weight: bold;
+        }
+
+        input, select, button {
+            padding: 10px;
+            margin: 8px 0;
+            width: 100%;
+            border: 1px solid #aaa;
+            border-radius: 5px;
+        }
+
+        button {
+            background: #b30000;
+            color: white;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        button:hover {
+            background: #800000;
+        }
+
+        table {
+            width: 100%;
+            margin-top: 20px;
+            border-collapse: collapse;
+        }
+
+        table, th, td {
+            border: 1px solid #aaa;
+        }
+
+        th {
+            background: #b30000;
+            color: white;
+            padding: 10px;
+        }
+
+        td {
+            padding: 10px;
+            text-align: center;
+        }
+
+        #searchBox {
+            margin-top: 10px;
+            padding: 10px;
+            width: 50%;
+            border-radius: 5px;
+            border: 1px solid #aaa;
+        }
+    </style>
+</head>
+<body>
+
+<h1>Blood Bank Inventory System</h1>
+
+<div class="container">
+    <h2>Add Blood Stock</h2>
+    <label>Select Blood Group:</label>
+    <select id="bloodGroup">
+        <option>A+</option>
+        <option>A-</option>
+        <option>B+</option>
+        <option>B-</option>
+        <option>AB+</option>
+        <option>AB-</option>
+        <option>O+</option>
+        <option>O-</option>
+    </select>
+
+    <label>Units:</label>
+    <input type="number" id="units" placeholder="Enter units (e.g., 5)">
+
+    <button onclick="addBlood()">Add Stock</button>
+
+    <h2>Search Blood Group</h2>
+    <input type="text" id="searchBox" onkeyup="searchBlood()" placeholder="Search (e.g., A+, O-)">
+
+    <h2>Inventory</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>Blood Group</th>
+                <th>Units</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody id="inventoryTable"></tbody>
+    </table>
+</div>
+
+<script>
+    let bloodData = {};
+
+    // Load from LocalStorage
+    if (localStorage.getItem("bloodInventory")) {
+        bloodData = JSON.parse(localStorage.getItem("bloodInventory"));
+    }
+
+    function saveData() {
+        localStorage.setItem("bloodInventory", JSON.stringify(bloodData));
+    }
+
+    // Add Blood Units
+    function addBlood() {
+        let group = document.getElementById("bloodGroup").value;
+        let units = parseInt(document.getElementById("units").value);
+
+        if (!units || units <= 0) {
+            alert("Enter valid units!");
+            return;
+        }
+
+        if (!bloodData[group]) bloodData[group] = 0;
+        bloodData[group] += units;
+
+        saveData();
+        displayInventory();
+        document.getElementById("units").value = "";
+    }
+
+    // Remove units
+    function removeUnits(group) {
+        let removeValue = parseInt(prompt("Enter units to remove:"));
+
+        if (!removeValue || removeValue <= 0) return;
+
+        if (bloodData[group] < removeValue) {
+            alert("Not enough units available!");
+            return;
+        }
+
+        bloodData[group] -= removeValue;
+        saveData();
+        displayInventory();
+    }
+
+    // Delete entire blood group row
+    function deleteGroup(group) {
+        if (confirm("Delete all units for " + group + "?")) {
+            delete bloodData[group];
+            saveData();
+            displayInventory();
+        }
+    }
+
+    // Display Table
+    function displayInventory() {
+        let table = document.getElementById("inventoryTable");
+        table.innerHTML = "";
+
+        for (let group in bloodData) {
+            table.innerHTML += `
+                <tr>
+                    <td>${group}</td>
+                    <td>${bloodData[group]}</td>
+                    <td>
+                        <button onclick="removeUnits('${group}')">Remove</button>
+                        <button onclick="deleteGroup('${group}')">Delete</button>
+                    </td>
+                </tr>
+            `;
+        }
+    }
+
+    // Search Blood Group
+    function searchBlood() {
+        let query = document.getElementById("searchBox").value.toUpperCase();
+        let rows = document.querySelectorAll("#inventoryTable tr");
+
+        rows.forEach(row => {
+            let group = row.children[0].textContent.toUpperCase();
+            row.style.display = group.includes(query) ? "" : "none";
+        });
+    }
+
+    displayInventory();
+</script>
+
+</body>
+</html>
